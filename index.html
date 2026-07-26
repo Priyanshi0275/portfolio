@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Priyanshi — Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EAE6D9;
+    --paper-dim:#DFDACB;
+    --ink:#191813;
+    --ink-soft:#4a473c;
+    --green:#35513A;
+    --copper:#9C5024;
+    --line: rgba(25,24,19,0.14);
+    --line-strong: rgba(25,24,19,0.35);
+    --cell: 28px;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / var(--cell) var(--cell),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / var(--cell) var(--cell),
+      var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    line-height:1.6;
+    cursor: crosshair;
+    -webkit-font-smoothing:none;
+  }
+
+  ::selection{ background:var(--green); color:var(--paper); }
+
+  img, svg, canvas{ image-rendering:pixelated; }
+
+  a{ color:inherit; }
+
+  .wrap{
+    max-width:920px;
+    margin:0 auto;
+    padding: 0 24px;
+  }
+
+  /* (coordinate readout removed) */
+  #cursor-guy{
+    position:fixed;
+    width:calc(var(--cell)*1.6);
+    height:calc(var(--cell)*1.6);
+    pointer-events:none;
+    z-index:45;
+  }
+  #cursor-guy .cell-mark{
+    position:absolute;
+    bottom:0; left:0;
+    width:var(--cell);
+    height:var(--cell);
+    outline:1px solid var(--copper);
+    background:rgba(156,80,36,0.10);
+  }
+  #cursor-guy .guy{
+    --u:3px;
+    position:absolute;
+    bottom:calc(var(--cell) - 2px);
+    left:6px;
+    width:calc(var(--u)*6);
+    height:calc(var(--u)*7);
+    animation: guy-bob 1.6s ease-in-out infinite;
+  }
+  #cursor-guy .guy .px{
+    position:absolute;
+    width:var(--u);
+    height:var(--u);
+    background:var(--ink);
+    top:0; left:0;
+    box-shadow:
+      calc(var(--u)*2) 0 0 var(--ink),
+      calc(var(--u)*3) 0 0 var(--ink),
+      calc(var(--u)*1) var(--u) 0 var(--ink),
+      calc(var(--u)*2) var(--u) 0 var(--ink),
+      calc(var(--u)*3) var(--u) 0 var(--ink),
+      calc(var(--u)*4) var(--u) 0 var(--ink),
+      calc(var(--u)*1) calc(var(--u)*2) 0 var(--ink),
+      calc(var(--u)*2) calc(var(--u)*2) 0 var(--copper),
+      calc(var(--u)*3) calc(var(--u)*2) 0 var(--copper),
+      calc(var(--u)*4) calc(var(--u)*2) 0 var(--ink),
+      calc(var(--u)*1) calc(var(--u)*3) 0 var(--ink),
+      calc(var(--u)*2) calc(var(--u)*3) 0 var(--ink),
+      calc(var(--u)*3) calc(var(--u)*3) 0 var(--ink),
+      calc(var(--u)*4) calc(var(--u)*3) 0 var(--ink),
+      calc(var(--u)*1) calc(var(--u)*4) 0 var(--ink),
+      calc(var(--u)*4) calc(var(--u)*4) 0 var(--ink),
+      calc(var(--u)*1) calc(var(--u)*5) 0 var(--ink),
+      calc(var(--u)*4) calc(var(--u)*5) 0 var(--ink);
+  }
+  #cursor-guy .guy .arm{
+    position:absolute;
+    width:var(--u);
+    height:var(--u);
+    background:var(--ink);
+    top:0; left:0;
+    animation: guy-wave 0.7s steps(1) infinite;
+  }
+  #cursor-guy .bubble{
+    position:absolute;
+    bottom:calc(var(--cell)*1.55);
+    left:16px;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Silkscreen', monospace;
+    font-size:9px;
+    padding:3px 6px;
+    white-space:nowrap;
+    animation: bubble-fade 1.6s ease-in-out infinite;
+  }
+
+  @keyframes guy-bob{
+    0%, 100%{ transform:translateY(0); }
+    50%{ transform:translateY(-2px); }
+  }
+  @keyframes guy-wave{
+    0%{ box-shadow: calc(var(--u)*5) calc(var(--u)*-1) 0 var(--ink); }
+    50%{ box-shadow: calc(var(--u)*6) 0 0 var(--ink); }
+  }
+  @keyframes bubble-fade{
+    0%, 100%{ opacity:0; transform:translateY(2px); }
+    15%, 85%{ opacity:1; transform:translateY(0); }
+  }
+
+  /* ---------- datasheet header ---------- */
+  header{
+    border-bottom:2px solid var(--ink);
+    padding: 28px 0 0 0;
+  }
+  .mark{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    padding-bottom:18px;
+  }
+  .mark h1{
+    font-family:'Silkscreen', monospace;
+    font-size:28px;
+    letter-spacing:1px;
+    line-height:1.4;
+  }
+  .mark span{ color:var(--copper); animation: blink-cursor 1.1s steps(1) infinite; }
+  @keyframes blink-cursor{
+    0%, 49%{ opacity:1; }
+    50%, 100%{ opacity:0; }
+  }
+  .mark .id{
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:right;
+    line-height:1.7;
+  }
+
+  .fields{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    border-top:1px solid var(--line-strong);
+  }
+  .field{
+    padding:10px 14px;
+    border-right:1px solid var(--line-strong);
+    border-bottom:1px solid var(--line-strong);
+  }
+  .field:last-child{ border-right:none; }
+  .field .k{
+    font-size:10px;
+    color:var(--ink-soft);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+  }
+  .field .v{
+    font-size:13px;
+    font-weight:600;
+    margin-top:3px;
+  }
+  .dot{
+    display:inline-block;
+    width:7px; height:7px;
+    background:var(--green);
+    margin-right:6px;
+  }
+  .field .v a:hover{ color:var(--copper); }
+
+  /* ---------- coordinate-tagged blocks (replace headings) ---------- */
+  .block{
+    padding:40px 0;
+    border-bottom:1px solid var(--line-strong);
+  }
+  .tag{
+    font-family:'Silkscreen', monospace;
+    font-size:11px;
+    color:var(--copper);
+    letter-spacing:2px;
+    margin-bottom:16px;
+    display:block;
+  }
+
+  /* identity */
+  .identity .text-block{ position:relative; }
+  .identity p{
+    max-width:640px;
+    font-size:15px;
+  }
+  .identity p + p{ margin-top:12px; }
+
+  .term-panel{
+    position:absolute;
+    right:0;
+    top:0;
+    bottom:0;
+    width:230px;
+    background:var(--ink);
+    padding:10px 12px 12px;
+    box-sizing:border-box;
+  }
+  .term-panel .chrome{
+    display:flex;
+    gap:5px;
+    margin-bottom:9px;
+  }
+  .term-panel .dot{
+    width:6px; height:6px;
+    background:var(--paper);
+    opacity:0.35;
+  }
+  .term-panel .dot:nth-child(2){ background:var(--copper); opacity:1; }
+  .term-panel .dot:nth-child(3){ background:#5a8a5f; opacity:1; }
+  .term-panel pre{
+    color:var(--paper);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    line-height:1.7;
+    white-space:pre-wrap;
+    word-break:break-word;
+    height:calc(100% - 21px);
+    overflow:hidden;
+  }
+  .term-cursor{
+    display:inline-block;
+    width:6px; height:12px;
+    background:var(--paper);
+    vertical-align:text-bottom;
+    animation: blink-cursor 1s steps(1) infinite;
+  }
+  @media (max-width:768px){
+    .term-panel{
+      position:static;
+      margin:24px auto 0;
+      width:100%;
+      max-width:280px;
+      height:190px;
+      bottom:auto;
+    }
+  }
+
+  .stack-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(140px,1fr));
+    gap:1px;
+    background:var(--line-strong);
+    border:1px solid var(--line-strong);
+  }
+  .chip{
+    background:var(--paper);
+    padding:10px 12px;
+    font-size:12.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .chip::before{
+    content:'';
+    width:6px; height:6px;
+    background:var(--ink);
+    flex-shrink:0;
+  }
+  .chip:hover{ background:var(--ink); color:var(--paper); }
+  .chip:hover::before{ background:var(--copper); }
+
+  /* log / experience */
+  .log-row{
+    display:grid;
+    grid-template-columns: 90px 1fr;
+    gap:16px;
+    padding:14px 0;
+    border-top:1px solid var(--line);
+  }
+  .log-row:first-of-type{ border-top:none; }
+  .log-time{ color:var(--ink-soft); font-size:11.5px; padding-top:2px; }
+  .log-body b{ font-weight:700; }
+  .log-body .role{ color:var(--green); font-size:12.5px; }
+  .log-body p{ font-size:13px; margin-top:4px; color:var(--ink-soft); }
+
+  /* builds / projects */
+  .builds{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1px;
+    background:var(--line-strong);
+    border:1px solid var(--line-strong);
+  }
+  @media (max-width:640px){ .builds{ grid-template-columns:1fr; } }
+  .build{
+    background:var(--paper);
+    padding:20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .build .n{
+    font-family:'Silkscreen', monospace;
+    font-size:10px;
+    color:var(--ink-soft);
+  }
+  .build h3{ font-size:15px; margin:6px 0 8px; }
+  .build p{ font-size:12.5px; color:var(--ink-soft); }
+  .build .tags{ margin-top:12px; font-size:11px; color:var(--copper); letter-spacing:0.5px; }
+  .build:hover{
+    background-image:
+      linear-gradient(var(--line-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-strong) 1px, transparent 1px);
+    background-size:8px 8px;
+  }
+  .build a.gh{
+    display:inline-block;
+    margin-top:12px;
+    font-size:11.5px;
+    border-bottom:1px solid var(--ink);
+  }
+  .build a.gh:hover{ color:var(--copper); border-color:var(--copper); }
+
+  /* contact */
+  .contact{
+    padding:40px 0 60px;
+  }
+  .contact .big{
+    font-family:'Silkscreen', monospace;
+    font-size:20px;
+    line-height:1.6;
+  }
+  .contact .big a{ border-bottom:2px solid var(--green); }
+  .contact .big a:hover{ color:var(--copper); border-color:var(--copper); }
+  .links{ margin-top:20px; display:flex; gap:20px; font-size:12.5px; }
+  .links a{ border-bottom:1px solid var(--ink); }
+  .links a:hover{ color:var(--copper); border-color:var(--copper); }
+
+  /* ---------- pixel runner (replaces the old contact hero) ---------- */
+  .runner-strip{
+    padding: 30px 0 50px;
+  }
+  .runner-track{
+    position:relative;
+    height:70px;
+    border-bottom:2px solid var(--ink);
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    overflow:hidden;
+  }
+  .runner-track .tick{
+    width:2px;
+    height:8px;
+    background:var(--line-strong);
+    margin-bottom:0;
+  }
+  .bot{
+    --unit:4px;
+    position:absolute;
+    bottom:0;
+    left:-40px;
+    width:calc(var(--unit)*8);
+    height:calc(var(--unit)*6);
+    animation: bot-run 6s linear infinite, bot-hop 2.6s ease-in-out infinite;
+  }
+  .bot .px{
+    position:absolute;
+    width:var(--unit);
+    height:var(--unit);
+    background:var(--ink);
+    top:0; left:0;
+    box-shadow: var(--frame-a);
+    animation: bot-legs 0.5s steps(1) infinite;
+  }
+  .bot .eye{
+    position:absolute;
+    width:var(--unit);
+    height:var(--unit);
+    background:var(--copper);
+    top:calc(var(--unit)*2);
+    left:calc(var(--unit)*4);
+  }
+
+  @keyframes bot-run{
+    0%{ left:-40px; }
+    100%{ left:calc(100% + 10px); }
+  }
+  @keyframes bot-hop{
+    0%, 68%{ transform:translateY(0); }
+    78%{ transform:translateY(calc(var(--unit)*-4)); }
+    88%{ transform:translateY(0); }
+    100%{ transform:translateY(0); }
+  }
+  @keyframes bot-legs{
+    0%{
+      box-shadow:
+        calc(var(--unit)*2) 0 0 var(--ink),
+        calc(var(--unit)*3) 0 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*1) 0 var(--ink),
+        calc(var(--unit)*2) calc(var(--unit)*1) 0 var(--ink),
+        calc(var(--unit)*3) calc(var(--unit)*1) 0 var(--ink),
+        calc(var(--unit)*4) calc(var(--unit)*1) 0 var(--ink),
+        0 calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*2) calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*3) calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*5) calc(var(--unit)*2) 0 var(--ink),
+        0 calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*2) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*3) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*4) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*5) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*4) 0 var(--ink),
+        calc(var(--unit)*4) calc(var(--unit)*4) 0 var(--ink),
+        0 calc(var(--unit)*5) 0 var(--ink),
+        calc(var(--unit)*5) calc(var(--unit)*5) 0 var(--ink);
+    }
+    50%{
+      box-shadow:
+        calc(var(--unit)*2) 0 0 var(--ink),
+        calc(var(--unit)*3) 0 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*1) 0 var(--ink),
+        calc(var(--unit)*2) calc(var(--unit)*1) 0 var(--ink),
+        calc(var(--unit)*3) calc(var(--unit)*1) 0 var(--ink),
+        calc(var(--unit)*4) calc(var(--unit)*1) 0 var(--ink),
+        0 calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*2) calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*3) calc(var(--unit)*2) 0 var(--ink),
+        calc(var(--unit)*5) calc(var(--unit)*2) 0 var(--ink),
+        0 calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*2) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*3) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*4) calc(var(--unit)*3) 0 var(--ink),
+        calc(var(--unit)*5) calc(var(--unit)*3) 0 var(--ink),
+        0 calc(var(--unit)*4) 0 var(--ink),
+        calc(var(--unit)*5) calc(var(--unit)*4) 0 var(--ink),
+        calc(var(--unit)*1) calc(var(--unit)*5) 0 var(--ink),
+        calc(var(--unit)*4) calc(var(--unit)*5) 0 var(--ink);
+    }
+  }
+
+  /* ---------- margin ruler: fills empty side margins on wide screens ---------- */
+  .ruler{
+    display:none;
+    position:fixed;
+    top:0;
+    height:100%;
+    width:calc((100vw - 920px) / 2);
+    pointer-events:none;
+    z-index:1;
+  }
+  .ruler.left{ left:0; }
+  .ruler.right{ right:0; }
+  .ruler .tick{
+    position:absolute;
+    left:0;
+    width:10px;
+    height:1px;
+    background:var(--line-strong);
+  }
+  .ruler.right .tick{ left:auto; right:0; }
+  .ruler .tick.major{
+    width:18px;
+    background:var(--ink-soft);
+  }
+  .ruler .tick.major::after{
+    content: attr(data-n);
+    position:absolute;
+    top:-5px;
+    left:22px;
+    font-size:9px;
+    color:var(--ink-soft);
+    letter-spacing:1px;
+    white-space:nowrap;
+  }
+  .ruler.right .tick.major::after{
+    left:auto;
+    right:22px;
+  }
+  @media (min-width:1100px){
+    .ruler{ display:block; }
+  }
+
+  footer{
+    padding:16px 24px;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    display:flex;
+    justify-content:space-between;
+    border-top:1px solid var(--ink);
+  }
+</style>
+</head>
+<body>
+
+<div class="ruler left" id="ruler-left"></div>
+<div class="ruler right" id="ruler-right"></div>
+<div id="cursor-guy">
+  <div class="cell-mark"></div>
+  <div class="bubble">hii</div>
+  <div class="guy">
+    <div class="px"></div>
+    <div class="arm"></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header>
+    <div class="mark">
+      <h1>PRIYANSHI MISHRA<span>_</span></h1>
+      <div class="id">
+        LOC// CHENNAI, IN<br>
+        SYNC// <span id="sync-date">----.--.--</span>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <div class="k">Status</div>
+        <div class="v"><span class="dot"></span>Open to roles</div>
+      </div>
+      <div class="field">
+        <div class="k">Email</div>
+        <div class="v"><a href="mailto:priyanshimishra8620@gmail.com">send ↗</a></div>
+      </div>
+      <div class="field">
+        <div class="k">LinkedIn</div>
+        <div class="v"><a href="https://www.linkedin.com/in/priyanshimishra0275" target="_blank" rel="noopener">connect ↗</a></div>
+      </div>
+      <div class="field">
+        <div class="k">LeetCode</div>
+        <div class="v"><a href="https://leetcode.com/u/priyanshi0275" target="_blank" rel="noopener">profile ↗</a></div>
+      </div>
+      <div class="field">
+        <div class="k">GitHub</div>
+        <div class="v"><a href="https://github.com/Priyanshi0275" target="_blank" rel="noopener">code ↗</a></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="block identity">
+    <span class="tag">[ X01.Y00 ]</span>
+    <div class="text-block">
+      <p>I like building software that feels invisible — fast, reliable, and solving real problems. Whether it's an AI application, a backend service, or a full-stack product, I'm happiest figuring out how things work under the hood.</p>
+      <p>Right now, I'm exploring AI, backend engineering, and cloud technologies while sharpening my problem-solving skills through DSA. I'm always curious, always building, and always looking for the next challenge that teaches me something new.</p>
+
+      <div class="term-panel" aria-hidden="true">
+        <div class="chrome">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <pre><span id="term-body"></span><span class="term-cursor"></span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <span class="tag">[ X02.Y00 ] STACK</span>
+    <div class="stack-grid">
+      <div class="chip">Java</div>
+      <div class="chip">Python</div>
+      <div class="chip">C</div>
+      <div class="chip">JavaScript</div>
+      <div class="chip">Ruby</div>
+      <div class="chip">SQL</div>
+      <div class="chip">HTML5</div>
+      <div class="chip">CSS3</div>
+      <div class="chip">React.js</div>
+      <div class="chip">Next.js</div>
+      <div class="chip">React Native</div>
+      <div class="chip">Node.js</div>
+      <div class="chip">Express.js</div>
+      <div class="chip">FastAPI</div>
+      <div class="chip">Ruby on Rails</div>
+      <div class="chip">REST APIs</div>
+      <div class="chip">Socket.io</div>
+      <div class="chip">WebSockets</div>
+      <div class="chip">Docker</div>
+      <div class="chip">Docker Compose</div>
+      <div class="chip">Jenkins</div>
+      <div class="chip">CI/CD Pipelines</div>
+      <div class="chip">AWS EC2</div>
+      <div class="chip">Nginx</div>
+      <div class="chip">MongoDB</div>
+      <div class="chip">MySQL</div>
+      <div class="chip">Git</div>
+      <div class="chip">GitHub</div>
+      <div class="chip">Linux/Unix</div>
+      <div class="chip">Figma</div>
+      <div class="chip">VS Code</div>
+    </div>
+  </section>
+
+  <section class="block">
+    <span class="tag">[ X03.Y00 ] LOG</span>
+
+    <div class="log-row">
+      <div class="log-time">May—Jun 2025</div>
+      <div class="log-body">
+        <b>CSIR</b> <span class="role">— Software Developer Intern</span>
+        <p>Built interactive educational games under the Jigyasa Initiative using HTML, CSS, JavaScript and Python, and improved usability through iterative UI enhancements.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <span class="tag">[ X04.Y00 ] BUILDS</span>
+    <div class="builds">
+
+      <div class="build">
+        <div class="n">B-01</div>
+        <h3>LiveGrid</h3>
+        <p>Distributed load-testing tool on AWS EC2 — fires concurrent HTTP requests through Docker-containerized agents and streams live latency, throughput and error metrics to a React dashboard over WebSockets. Chaos-injection panel for real-time fault testing across 3 concurrent nodes. Jenkins CI/CD triggers a rebuild, smoke test and zero-downtime redeploy on every push.</p>
+        <div class="tags">REACT · NODE · DOCKER · JENKINS · AWS EC2 · NGINX</div>
+        <a class="gh" href="https://github.com/Priyanshi0275" target="_blank" rel="noopener">github ↗</a>
+      </div>
+
+      <div class="build">
+        <div class="n">B-02</div>
+        <h3>EchoWarden</h3>
+        <p>Accessibility app classifying 527 sound categories in real time using PANNs on Google AudioSet, at sub-150ms end-to-end latency on Android. FastAPI backend handles audio ingestion, PyAV decoding and danger-class event detection for emergency alerts.</p>
+        <div class="tags">REACT NATIVE · FASTAPI · PYTORCH · PANNS</div>
+        <a class="gh" href="https://github.com/Priyanshi0275" target="_blank" rel="noopener">github ↗</a>
+      </div>
+
+      <div class="build">
+        <div class="n">B-03</div>
+        <h3>ChatW</h3>
+        <p>Real-time messaging platform with JWT authentication, live chat and online user tracking. Socket.io WebSockets for low-latency delivery across concurrent users, backed by scalable REST APIs.</p>
+        <div class="tags">REACT · NODE · EXPRESS · SOCKET.IO · MONGODB</div>
+        <a class="gh" href="https://github.com/Priyanshi0275" target="_blank" rel="noopener">github ↗</a>
+      </div>
+
+      <div class="build">
+        <div class="n">B-04</div>
+        <h3>Mind Trace</h3>
+        <p>Personal journaling and emotional pattern intelligence — surfaces trends across entries using embeddings and an agent layer that reasons over them, running fully offline on local models or swapping to hosted OpenAI with one env var.</p>
+        <div class="tags">DJANGO/DRF · CELERY · REDIS · POSTGRES+PGVECTOR · SENTENCE-TRANSFORMERS · OLLAMA/OPENAI</div>
+        <a class="gh" href="https://github.com/Priyanshi0275" target="_blank" rel="noopener">github ↗</a>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="runner-strip" aria-hidden="true">
+    <div class="runner-track">
+      <div class="tick"></div><div class="tick"></div><div class="tick"></div><div class="tick"></div>
+      <div class="tick"></div><div class="tick"></div><div class="tick"></div><div class="tick"></div>
+      <div class="tick"></div><div class="tick"></div><div class="tick"></div><div class="tick"></div>
+      <div id="bot" class="bot">
+        <div class="px"></div>
+        <div class="eye"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <span id="session-time">SESSION// 00:00:00</span>
+  <span id="clock">--:--:--</span>
+</footer>
+
+<script>
+  // live IST clock
+  function tick(){
+    const now = new Date();
+    const ist = new Date(now.getTime() + (now.getTimezoneOffset()*60000) + (5.5*3600000));
+    const h = String(ist.getHours()).padStart(2,'0');
+    const m = String(ist.getMinutes()).padStart(2,'0');
+    const s = String(ist.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent = `${h}:${m}:${s} IST`;
+  }
+  setInterval(tick, 1000); tick();
+
+  // header stamp: live sync date (YYYY.MM.DD)
+  function setSyncDate(){
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    document.getElementById('sync-date').textContent = `${y}.${m}.${day}`;
+  }
+  setSyncDate();
+
+  // footer: session uptime, ticking since page load
+  const sessionStart = Date.now();
+  function tickSession(){
+    const secs = Math.floor((Date.now() - sessionStart) / 1000);
+    const h = String(Math.floor(secs/3600)).padStart(2,'0');
+    const m = String(Math.floor((secs%3600)/60)).padStart(2,'0');
+    const s = String(secs%60).padStart(2,'0');
+    document.getElementById('session-time').textContent = `SESSION// ${h}:${m}:${s}`;
+  }
+  setInterval(tickSession, 1000); tickSession();
+
+  // margin ruler: tick every grid cell, numbered every 5th
+  const rulerLeft = document.getElementById('ruler-left');
+  const rulerRight = document.getElementById('ruler-right');
+  function buildRuler(){
+    rulerLeft.innerHTML = '';
+    rulerRight.innerHTML = '';
+    const rulerCell = 28;
+    const count = Math.ceil(window.innerHeight / rulerCell) + 1;
+    for(let i=0; i<count; i++){
+      const isMajor = i % 5 === 0;
+      const y = i * rulerCell;
+      const a = document.createElement('div');
+      a.className = 'tick' + (isMajor ? ' major' : '');
+      a.style.top = y + 'px';
+      if(isMajor) a.dataset.n = String(i).padStart(3,'0');
+      const b = a.cloneNode(true);
+      rulerLeft.appendChild(a);
+      rulerRight.appendChild(b);
+    }
+  }
+  buildRuler();
+  let resizeT;
+  window.addEventListener('resize', ()=>{
+    clearTimeout(resizeT);
+    resizeT = setTimeout(buildRuler, 150);
+  });
+
+  // terminal log panel: typewriter loop
+  const termLines = [
+    { cmd:'whoami', out:'priyanshi_mishra' },
+    { cmd:'status',  out:'open_to_roles' },
+    { cmd:'stack',   out:'react · node · fastapi · aws' },
+    { cmd:'focus',   out:'backend + ai + cloud' },
+    { cmd:'seeking', out:'sde / ai engineer roles' }
+  ];
+  const termBody = document.getElementById('term-body');
+  if(termBody){
+    let history = '';
+    let li = 0;
+    function typeLine(cb){
+      const item = termLines[li];
+      const full = `$ ${item.cmd}\n${item.out}\n`;
+      let i = 0;
+      const iv = setInterval(()=>{
+        i++;
+        termBody.textContent = history + full.slice(0, i);
+        if(i >= full.length){
+          clearInterval(iv);
+          history += full;
+          li++;
+          setTimeout(cb, 550);
+        }
+      }, 28);
+    }
+    function loop(){
+      if(li < termLines.length){
+        typeLine(loop);
+      } else {
+        setTimeout(()=>{
+          history = ''; li = 0; termBody.textContent = '';
+          loop();
+        }, 2400);
+      }
+    }
+    loop();
+  }
+
+  // signature: grid-snapped waving pixel cursor companion
+  const cell = 28;
+  const guy = document.getElementById('cursor-guy');
+  window.addEventListener('mousemove', (e)=>{
+    const gx = Math.floor(e.clientX / cell);
+    const gy = Math.floor(e.clientY / cell);
+    guy.style.left = (gx*cell)+'px';
+    guy.style.top = ((gy*cell) - (cell*0.6))+'px';
+  });
+</script>
+
+</body>
+</html>
